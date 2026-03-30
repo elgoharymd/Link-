@@ -1,104 +1,81 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#000000">
   <link rel="manifest" href="manifest.json">
-  <title>اختبارات</title>
+  <title>تثبيت التطبيق</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%; height: 100dvh;
-      background: #000;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: sans-serif;
+    body {
+      background: #000; color: #fff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      height: 100vh; font-family: sans-serif; margin: 0;
+    }
+    .btn-install {
+      display: none; /* يظهر فقط عند توفر التثبيت */
+      padding: 15px 30px; background: #007bff;
+      color: white; border: none; border-radius: 25px;
+      font-size: 18px; cursor: pointer; box-shadow: 0 4px 15px rgba(0,123,255,0.4);
     }
     .loader {
-      width: 36px; height: 36px;
-      border: 3px solid rgba(255,255,255,0.1);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      margin-bottom: 20px;
-    }
-    /* تنسيق زر التثبيت */
-    #installBtn {
-      display: none; /* مخفي افتراضياً */
-      padding: 12px 24px;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      cursor: pointer;
-      z-index: 100;
+      width: 40px; height: 40px; border: 4px solid #333;
+      border-top: 4px solid #fff; border-radius: 50%;
+      animation: spin 1s linear infinite; margin-bottom: 20px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
-  <div class="loader"></div>
-  
-  <button id="installBtn">تثبيت التطبيق الآن</button>
+  <div id="status-container">
+    <div class="loader"></div>
+    <p id="msg">جاري التحقق...</p>
+  </div>
+
+  <button id="installBtn" class="btn-install">تثبيت التطبيق الآن</button>
 
   <script>
     let deferredPrompt;
     const installBtn = document.getElementById('installBtn');
+    const msg = document.getElementById('msg');
 
-    // تسجيل الـ Service Worker
+    // تسجيل الـ Service Worker ضروري جداً للتثبيت
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js');
     }
 
-    // 1. الإمساك بحدث التثبيت
+    // الإمساك بطلب التثبيت
     window.addEventListener('beforeinstallprompt', (e) => {
-      // منع المتصفح من إظهار الشريط الافتراضي
-      e.preventDefault();
-      // تخزين الحدث لاستخدامه لاحقاً
+      e.preventDefault(); // منع النافذة التلقائية
       deferredPrompt = e;
-      // إظهار الزر الخاص بنا
-      installBtn.style.display = 'block';
+      installBtn.style.display = 'block'; // إظهار الزر الخاص بنا
+      msg.innerText = "اضغط للتحميل والحصول على كامل المميزات";
     });
 
-    // 2. البرمجة عند الضغط على الزر
     installBtn.addEventListener('click', async () => {
       if (deferredPrompt) {
-        // إظهار نافذة التثبيت الخاصة بالمتصفح
-        deferredPrompt.prompt();
-        // انتظار رد فعل المستخدم
+        deferredPrompt.prompt(); // إظهار نافذة التثبيت
         const { outcome } = await deferredPrompt.userChoice;
         if (outcome === 'accepted') {
-          console.log('User accepted the install prompt');
+          console.log('User accepted');
         }
-        // مسح المتغير لأنه لا يمكن استخدامه إلا مرة واحدة
         deferredPrompt = null;
-        // إخفاء الزر
         installBtn.style.display = 'none';
       }
     });
 
-    // 3. إخفاء الزر إذا تم التثبيت بالفعل
-    window.addEventListener('appinstalled', () => {
-      installBtn.style.display = 'none';
-      deferredPrompt = null;
-      // بعد التثبيت، يمكننا توجيه المستخدم للرابط
-      window.location.replace('https://elgoharymd.github.io/Link/');
-    });
+    // إذا كان التطبيق مثبتاً بالفعل، توجه للرابط فوراً
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+       window.location.replace('https://elgoharymd.github.io/Link/');
+    }
 
-    // توجيه تلقائي بعد 5 ثواني إذا لم يضغط المستخدم على تثبيت أو كان التطبيق مثبتاً بالفعل
+    // تحويل تلقائي للمستخدمين العاديين بعد فترة إذا لم يتوفر التثبيت
     setTimeout(() => {
-        if (!deferredPrompt) {
-            window.location.replace('https://elgoharymd.github.io/Link/');
-        }
-    }, 5000);
+      if (!deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches) {
+        window.location.replace('https://elgoharymd.github.io/Link/');
+      }
+    }, 4000); 
   </script>
 </body>
 </html>
