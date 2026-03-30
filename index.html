@@ -10,13 +10,15 @@
   <link rel="manifest" href="manifest.json">
   <title>اختبارات</title>
   <style>
-    * { margin: 0; padding: 0; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       width: 100%; height: 100dvh;
       background: #000;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      font-family: sans-serif;
     }
     .loader {
       width: 36px; height: 36px;
@@ -24,20 +26,79 @@
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
+      margin-bottom: 20px;
+    }
+    /* تنسيق زر التثبيت */
+    #installBtn {
+      display: none; /* مخفي افتراضياً */
+      padding: 12px 24px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      z-index: 100;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+
   <div class="loader"></div>
+  
+  <button id="installBtn">تثبيت التطبيق الآن</button>
 
   <script>
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+
+    // تسجيل الـ Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    // فتح الرابط مباشرة عبر JavaScript
-    window.location.replace('https://elgoharymd.github.io/Link/');
+    // 1. الإمساك بحدث التثبيت
+    window.addEventListener('beforeinstallprompt', (e) => {
+      // منع المتصفح من إظهار الشريط الافتراضي
+      e.preventDefault();
+      // تخزين الحدث لاستخدامه لاحقاً
+      deferredPrompt = e;
+      // إظهار الزر الخاص بنا
+      installBtn.style.display = 'block';
+    });
+
+    // 2. البرمجة عند الضغط على الزر
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        // إظهار نافذة التثبيت الخاصة بالمتصفح
+        deferredPrompt.prompt();
+        // انتظار رد فعل المستخدم
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          console.log('User accepted the install prompt');
+        }
+        // مسح المتغير لأنه لا يمكن استخدامه إلا مرة واحدة
+        deferredPrompt = null;
+        // إخفاء الزر
+        installBtn.style.display = 'none';
+      }
+    });
+
+    // 3. إخفاء الزر إذا تم التثبيت بالفعل
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+      // بعد التثبيت، يمكننا توجيه المستخدم للرابط
+      window.location.replace('https://elgoharymd.github.io/Link/');
+    });
+
+    // توجيه تلقائي بعد 5 ثواني إذا لم يضغط المستخدم على تثبيت أو كان التطبيق مثبتاً بالفعل
+    setTimeout(() => {
+        if (!deferredPrompt) {
+            window.location.replace('https://elgoharymd.github.io/Link/');
+        }
+    }, 5000);
   </script>
 </body>
 </html>
